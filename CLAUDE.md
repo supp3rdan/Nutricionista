@@ -26,7 +26,7 @@
 - Cálculo (`calc()` no navegador): triagem → TMB (Katch-McArdle se houver massa livre/%GC, senão Mifflin) → GET = TMB × fator → déficit (zero se condição clínica; nunca abaixo da TMB) → proteína/gordura por kg (peso ajustado a IMC 25 se IMC ≥ 30) → carboidrato pelo restante.
 - IA (`sample`): envia o prompt + JSON do perfil, histórico e plano calculado + últimas 20 mensagens. Resposta em Markdown, renderizada por `md()` após escapar o HTML.
 - Vistas por hash: `#inicio`, `#perfil`, `#avaliacoes`, `#plano`, `#consultor`.
-- Visual: tema de app esportivo (ui-ux-pro-max "Vibrant & Block-based"): Barlow Condensed + Barlow, laranja `#f97316`, verde, cartões arredondados, anel de macros, claro/escuro via `light-dark()`. Abas no topo (desktop) e barra fixa inferior abaixo de 861px; não use `backdrop-filter` no header no celular (prende a barra fixa).
+- Visual: tema de app esportivo (ui-ux-pro-max "Vibrant & Block-based"): Barlow Condensed + Barlow, laranja `#f97316`, verde, cartões arredondados, anel de macros, claro/escuro via `light-dark()`. Abas no topo (desktop) e barra fixa inferior abaixo de 861px; não use `backdrop-filter` no header no celular (prende a barra fixa). `legend` flutua, então os irmãos no `fieldset` precisam de `clear:both` (senão a grade fica com largura 0 e a página estoura). Antes de publicar, confira que nenhuma vista passa da largura da tela em 320–390 px.
 
 ## Regras que não podem regredir
 - Triagem de segurança vem antes de qualquer cálculo.
