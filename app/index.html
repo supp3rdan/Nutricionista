@@ -16,6 +16,13 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.drop{display:flex;gap:14px;align-items:center;border:2px dashed var(--line);border-radius:16px;padding:16px;margin:0 0 18px;cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--warn)}
+.drop svg{width:36px;height:36px;flex:none;color:var(--acc)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop b{display:block;font-size:17px}
+.note{background:var(--soft);border-radius:14px;padding:12px 16px;margin:0 0 14px}
+input.auto,select.auto{border-color:var(--acc);background:var(--warn)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:0}
 @media(max-width:860px){body{padding-bottom:84px}}
 h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 .35em;letter-spacing:.005em}
@@ -162,7 +169,12 @@ dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);max-w
 <section class="band" data-v="avaliacoes">
   <h2>Avaliações</h2>
   <p class="lede">Registre bioimpedância ou só peso e cintura. Compare medições feitas em condições parecidas (mesmo horário, jejum e aparelho).</p>
-  <form id="fAv" class="card"><h3>Nova avaliação</h3><div class="grid">
+  <form id="fAv" class="card"><h3>Nova avaliação</h3>
+  <label class="drop" id="drop" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9 14 3-3 3 3"/></svg>
+    <span><b>Importar laudo de bioimpedância</b><span class="small">Foto ou PDF. A IA lê os números e preenche os campos para você conferir. O arquivo não é guardado.</span></span>
+    <input type="file" id="file" accept="image/*,application/pdf"></label>
+  <div id="impStatus" role="status" aria-live="polite"></div>
+  <div class="grid">
     <label>Data<input name="data" type="date" required></label>
     <label>Peso (kg)<input name="peso" type="number" min="30" max="300" step="0.1" required></label>
     <label>Gordura corporal (%)<input name="gc" type="number" min="3" max="70" step="0.1"></label>
@@ -451,7 +463,7 @@ $('#fPerfil').addEventListener('submit',async e=>{e.preventDefault();const f=e.t
 $('#fAv').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,a={tipo:'av'};
   for(const el of f.elements){if(!el.name)continue;if(el.value!=='')a[el.name]=el.type==='number'?+el.value:el.value}
   a.id='av_'+Date.now();S.avs.push(a);S.avs.sort((x,y)=>x.data.localeCompare(y.data));
-  await save(a.id,a);f.reset();f.elements.data.value=new Date().toISOString().slice(0,10);$('#sAv').textContent='Avaliação salva.';renderAvs();renderHome();renderPlano()});
+  await save(a.id,a);f.reset();impMsg('');for(const el of f.querySelectorAll('.auto'))el.classList.remove('auto');f.elements.data.value=new Date().toISOString().slice(0,10);$('#sAv').textContent='Avaliação salva.';renderAvs();renderHome();renderPlano()});
 
 const dlg=$('#dlg');let onOk=null;
 function ask(t,fn){$('#dlgMsg').textContent=t;onOk=fn;dlg.showModal()}
@@ -472,6 +484,78 @@ $('#wipe').onclick=()=>ask('Apagar perfil, avaliações, ajustes e conversa? Nã
   const ids=['perfil','ajustes','chat',...S.avs.map(a=>a.id)];for(const id of ids)pend=pend.then(()=>col.doc(id).delete()).catch(()=>{});await pend;
   S.perfil=null;S.avs=[];S.chat=[];S.aj={deficit:18,prot:2,gord:0.8};renderAll();location.hash='#inicio'});
 
+
+const FIELDS={peso:[30,300],gc:[3,70],mm:[5,120],mlg:[20,150],tmbAp:[700,4000],visc:[1,60],agua:[30,80],cintura:[40,200]};
+const NOMES={data:'data',peso:'peso',gc:'% de gordura',mm:'massa muscular esquelética',mlg:'massa livre de gordura',tmbAp:'TMB',visc:'gordura visceral',agua:'% de água',cintura:'cintura'};
+const EXTRACT=`Você lê laudos de bioimpedância (InBody, Relaxmedic, Tanita, Omron e similares) em português, inglês ou chinês.
+Extraia SOMENTE valores que estão escritos no laudo; nunca estime nem calcule. Ignore as faixas de referência entre parênteses: pegue o valor medido.
+Responda apenas com um objeto JSON, sem texto antes ou depois, com estas chaves (null quando não houver):
+- data: data da medição em AAAA-MM-DD. Laudos brasileiros usam DD/MM/AAAA.
+- peso: peso em kg.
+- gc: percentual de gordura corporal (%GC, PBF, "Taxa de gordura corporal"), não a massa gorda em kg.
+- mm: massa muscular ESQUELÉTICA em kg (SMM, "Músculo esquelético"). Não use "Músculo"/massa muscular total.
+- mlg: massa livre de gordura em kg (FFM, "Peso corporal livre de gordura").
+- tmbAp: taxa metabólica basal em kcal.
+- visc: nível/grau de gordura visceral (número do índice, não área em cm²).
+- agua: água corporal em PERCENTUAL do peso, se o laudo mostrar a porcentagem; se só houver kg, null.
+- cintura: circunferência da cintura em cm, se houver.
+- sexo: "M" ou "F". idade: anos. altura: cm.
+- ilegiveis: lista com as chaves acima que aparecem no laudo mas que você não conseguiu ler com segurança.
+Use ponto como separador decimal.`;
+
+async function toImages(file){
+  const fit=async(src,w,h)=>{const s=Math.min(1,2000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('canvas')),'image/jpeg',.9))};
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
+    const lib=await loadPdf();const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+    for(let i=1;i<=Math.min(2,doc.numPages);i++){const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(3,1800/v1.width)}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+      await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;out.push(await fit(c,c.width,c.height))}
+    return out}
+  if(!file.type.startsWith('image/'))throw new Error('tipo');
+  const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();return[await fit(im,im.naturalWidth,im.naturalHeight)]}finally{URL.revokeObjectURL(url)}
+}
+let pdfP=null;
+function loadPdf(){return pdfP??=new Promise((ok,no)=>{const V='3.11.174',add=f=>new Promise((a,b)=>{const s=document.createElement('script');s.src=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${V}/${f}`;s.onload=a;s.onerror=b;document.head.append(s)});
+  add('pdf.worker.min.js').then(()=>add('pdf.min.js')).then(()=>{const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${V}/pdf.worker.min.js`;ok(L)}).catch(e=>{pdfP=null;no(e)})})}
+
+function impMsg(html,kind){$('#impStatus').innerHTML=html?`<div class="${kind==='err'?'alert':'note'}">${html}</div>`:''}
+
+async function importar(file){
+  if(!file||!sample)return;
+  if(file.size>25e6){impMsg('Arquivo grande demais (máx. 25 MB).','err');return}
+  const f=$('#fAv'),E=f.elements;for(const el of f.querySelectorAll('.auto'))el.classList.remove('auto');
+  $('#drop').style.pointerEvents='none';
+  try{
+    impMsg(file.type==='application/pdf'?'Abrindo o PDF…':'Preparando a imagem…');
+    const imgs=await toImages(file);
+    impMsg('Lendo o laudo com IA… isso leva alguns segundos.');
+    const res=await sample(EXTRACT,{images:imgs,cache:false,modelTier:'default'});
+    const t=res.text||'',j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+    const ok=[],fora=[];
+    if(/^\d{4}-\d{2}-\d{2}$/.test(j.data||'')&&new Date(j.data)<=new Date(Date.now()+864e5)){E.data.value=j.data;E.data.classList.add('auto');ok.push('data')}
+    for(const [k,[lo,hi]] of Object.entries(FIELDS)){const v=parseFloat(String(j[k]??'').replace(',','.'));
+      if(Number.isFinite(v)){if(v>=lo&&v<=hi){E[k].value=+v.toFixed(1);E[k].classList.add('auto');ok.push(k)}else fora.push(k)}}
+    if(!ok.includes('peso')){impMsg('Não consegui ler o peso nesse arquivo. Tente uma foto mais nítida, reta e com o laudo inteiro, ou preencha à mão.','err');return}
+    const ileg=(Array.isArray(j.ilegiveis)?j.ilegiveis:[]).concat(fora).filter(k=>NOMES[k]).map(k=>NOMES[k]);
+    let html=`<b>${ok.length} campos preenchidos</b> (destacados). Confira cada número com o laudo e toque em Salvar avaliação.`;
+    if(ileg.length)html+=`<br>Não li com segurança: ${esc([...new Set(ileg)].join(', '))}. Preencha à mão.`;
+    const P=S.perfil||{},prof=[];
+    if(j.sexo==='M'||j.sexo==='F')prof.push(['sexo',j.sexo]);const al=parseFloat(j.altura);if(al>=120&&al<=230)prof.push(['altura',al]);
+    const dif=prof.filter(([k,v])=>String(P[k]??'')!==String(v));
+    if(dif.length)html+=`<br>O laudo indica ${esc(dif.map(([k,v])=>k==='sexo'?(v==='M'?'sexo masculino':'sexo feminino'):`altura ${fmt(v)} cm`).join(' e '))}, diferente do seu perfil. <button type="button" class="ghost" id="useProf" style="min-height:36px;padding:4px 14px;margin-top:6px">Atualizar perfil</button>`;
+    impMsg(html);
+    const b=$('#useProf');if(b)b.onclick=()=>{const F=$('#fPerfil').elements;for(const [k,v] of dif)F[k].value=v;location.hash='#perfil';$('#sPerfil').textContent='Dados do laudo aplicados. Confira e salve o perfil.'};
+    E.peso.focus();
+  }catch(e){console.error(e);
+    impMsg(e?.code==='not_granted'?'Permita o acesso à IA para ler o laudo.':e?.code==='rate_limited'?'Muitas leituras seguidas. Aguarde um pouco e tente de novo.':e?.message==='tipo'?'Envie uma imagem (JPG, PNG) ou um PDF.':'Não consegui ler esse arquivo. Tente outra foto ou preencha à mão.','err');
+  }finally{$('#drop').style.pointerEvents='';$('#file').value=''}
+}
+$('#file').addEventListener('change',e=>importar(e.target.files[0]));
+const dz=$('#drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>importar(e.dataTransfer.files[0]));
+$('#fAv').addEventListener('input',e=>e.target.classList.remove('auto'));
+
 function gate(t){$('#gateMsg').textContent=t;$('#gate').hidden=false;$('#who').textContent=''}
 const hi=()=>{const H=new Date().getHours();return H<12?'Bom dia':H<18?'Boa tarde':'Boa noite'};
 
@@ -481,6 +565,7 @@ async function init(){
   try{
     const [user,d,sm]=await Promise.all([claude.use('user'),claude.use('db'),claude.use('sample')]);
     sample=sm;
+    if(sm)sm.limits?.().then(l=>{$('#drop').hidden=!l?.images}).catch(()=>{});
     if(!d||!user){clearTimeout(timer);gate('Entre com sua conta Claude (login por e-mail em claude.ai) para criar seu espaço. Se o app foi compartilhado com você, peça ao dono para convidar seu e-mail.');return}
     db=d;const uid=await user.id();col=db.collection('data/users/'+uid);
     user.me().then(me=>{const n=me?.name||me?.email||'';$('#who').textContent=n;$('#avatar').textContent=(n.trim()[0]||'').toUpperCase()}).catch(()=>{});
