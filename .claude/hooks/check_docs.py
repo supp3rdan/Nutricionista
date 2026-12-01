@@ -4,7 +4,7 @@ import json
 import subprocess
 import sys
 
-IMPACT_DIRS = ("prompts/", "src/", "app/", "api/", "supabase/", "migrations/",
+IMPACT_DIRS = ("prompts/", "app/", "src/", "api/", "supabase/", "migrations/",
                ".claude/skills/", ".claude/hooks/", ".github/workflows/")
 IMPACT_FILES = ("package.json", "requirements.txt", "pyproject.toml", "Dockerfile",
                 "docker-compose.yml", "vercel.json", ".claude/settings.json")

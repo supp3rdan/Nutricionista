@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nutricionista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clínico, direto, encorajador; como uma consulta bem feita.
+   IDEA: a tabela nutricional da embalagem: réguas pretas, números grandes.
+   PICTURE: o rótulo do plano do dia, com kcal grande e barras de macros.
+   COLOUR and TYPE: branco, tinta verde-escura, tangerina de destaque; Archivo + Inter.
+   LAYOUT: barra superior, uma vista por vez, rótulo à direita da tela inicial. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1713);--ink:light-dark(#13221a,#e8efe9);--mute:light-dark(#5b6b61,#9fb0a5);--line:light-dark(#13221a,#cfdcd3);--soft:light-dark(#eef4ef,#18241d);--acc:#f26b1d;--p:#2f7d4f;--c:#f2a31d;--g:#c2410c;--warn:light-dark(#fff1e6,#2a1a0f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px);font-weight:900}h2{font-size:clamp(24px,3vw,32px);font-weight:900}h3{font-size:19px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:10px max(5vw,16px);max-width:1240px;margin:auto}
+.brand{font:900 22px Archivo,sans-serif;text-decoration:none;color:var(--ink)}.brand b{color:var(--acc)}
+nav.scroll{display:flex;gap:4px}nav a{color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:600;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current]{background:var(--ink);color:var(--bg)}
+.who{color:var(--mute);font-size:14px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+section[data-v]{display:none}section[data-v].on{display:block}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(24px,4vw,56px);align-items:start}
+.lede{font-size:18px;color:var(--mute);max-width:60ch}
+.label{border:3px solid var(--line);padding:10px 14px;background:var(--bg)}
+.label h3{font-size:28px;font-weight:900;margin:0;border-bottom:8px solid var(--line);padding-bottom:4px}
+.lrow{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
+.lrow.big{border-bottom:5px solid var(--line);align-items:baseline}.lrow.big strong{font:900 clamp(40px,7vw,56px)/1 Archivo,sans-serif}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin:2px 0 6px}.bar i{display:block;height:100%}
+.small{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px 20px}
+.card{background:var(--soft);border-radius:12px;padding:16px}
+.kpi strong{display:block;font:900 30px/1.1 Archivo,sans-serif}
+label{display:block;font-weight:600;font-size:14px}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;margin-top:4px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:80px;resize:vertical}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:500}.check input{width:22px;min-height:22px;margin-top:2px;flex:none}
+button,.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink)}button.danger{background:transparent;color:var(--g);border-color:var(--g)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+fieldset{border:0;padding:0;margin:0 0 22px}legend{font:900 19px Archivo,sans-serif;margin-bottom:10px}
+.alert{background:var(--warn);border-left:6px solid var(--acc);padding:12px 16px;border-radius:6px;margin:12px 0}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}th{font-size:13px}td.num,th.num{text-align:right}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.chat{display:flex;flex-direction:column;gap:12px;max-width:820px}
+.msg{padding:12px 16px;border-radius:12px;max-width:100%}.msg.u{background:var(--ink);color:var(--bg);align-self:flex-end;max-width:85%}.msg.a{background:var(--soft)}
+.msg p{margin:.3em 0}.msg ul,.msg ol{padding-left:1.2em;margin:.3em 0}.msg h4{font:700 17px Archivo,sans-serif;margin:.6em 0 .2em}
+.gate{max-width:640px}
+dialog{border:3px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:min(92vw,440px)}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .6s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="top">
+  <a class="brand" href="#inicio">Nutri<b>cionista</b></a>
+  <nav class="scroll" aria-label="Seções">
+    <a href="#inicio">Início</a><a href="#perfil">Perfil</a><a href="#avaliacoes">Avaliações</a><a href="#plano">Plano</a><a href="#consultor">Consultor IA</a>
+  </nav>
+  <span class="who" id="who">Conectando…</span>
+</div></header>
+
+<main>
+<section class="band gate" id="gate">
+  <h1>Seu consultor de nutrição e treino</h1>
+  <p class="lede" id="gateMsg">Carregando sua conta…</p>
+</section>
+
+<section class="band" data-v="inicio">
+  <div class="hero">
+    <div>
+      <h1 id="hTitle">Perca gordura, preserve músculo</h1>
+      <p class="lede" id="hLede">Preencha o perfil e registre uma avaliação para gerar sua meta diária.</p>
+      <div class="grid" id="kpis" style="margin:20px 0"></div>
+      <div class="row"><a class="btn" href="#avaliacoes">Nova avaliação</a><a class="btn ghost" href="#consultor">Falar com o consultor</a></div>
+      <h3 style="margin-top:28px">Peso e gordura corporal</h3>
+      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Gráfico de peso ao longo do tempo"></svg></div>
+    </div>
+    <div class="label" id="label"></div>
+  </div>
+</section>
+
+<section class="band" data-v="perfil">
+  <h2>Perfil</h2>
+  <p class="lede">Esses dados ficam privados na sua conta: nem o dono do app consegue lê-los.</p>
+  <form id="fPerfil">
+    <fieldset><legend>Dados básicos</legend><div class="grid">
+      <label>Sexo<select name="sexo" required><option value="">Escolha</option><option value="F">Feminino</option><option value="M">Masculino</option></select></label>
+      <label>Data de nascimento<input name="nasc" type="date" required></label>
+      <label>Altura (cm)<input name="altura" type="number" min="120" max="230" step="0.5" required></label>
+      <label>Objetivo<input name="objetivo" placeholder="Ex.: perder 6 kg em 4 meses"></label>
+    </div></fieldset>
+    <fieldset><legend>Rotina e treino</legend><div class="grid">
+      <label>Nível de atividade<select name="atividade" required>
+        <option value="1.2">Sedentário (pouco movimento)</option><option value="1.375">Leve (treino 1–3x/sem)</option><option value="1.55">Moderado (treino 3–5x/sem)</option><option value="1.725">Alto (treino 6–7x/sem)</option><option value="1.9">Muito alto (trabalho físico + treino)</option></select></label>
+      <label>Passos por dia<input name="passos" type="number" min="0" max="40000" step="500"></label>
+      <label>Treinos<input name="treino" placeholder="Ex.: musculação 4x, 18h, 60 min"></label>
+      <label>Refeições por dia<select name="refeicoes"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+      <label>Sono (h/noite)<input name="sono" type="number" min="3" max="12" step="0.5"></label>
+    </div></fieldset>
+    <fieldset><legend>Alimentação</legend><div class="grid">
+      <label>Preferências<textarea name="prefs"></textarea></label>
+      <label>Aversões, restrições ou alergias<textarea name="restr"></textarea></label>
+      <label>Orçamento e tempo para cozinhar<textarea name="orc"></textarea></label>
+    </div></fieldset>
+    <fieldset><legend>Saúde (triagem de segurança)</legend>
+      <label class="check"><input type="checkbox" name="gest">Estou gestante ou amamentando</label>
+      <label class="check"><input type="checkbox" name="ta">Tenho histórico ou sinais de transtorno alimentar</label>
+      <label class="check"><input type="checkbox" name="clin">Tenho diabetes, doença renal, hepática ou cardíaca, ou uso remédio que afeta peso, glicemia ou pressão</label>
+      <label style="margin-top:10px">Doenças, medicamentos e suplementos<textarea name="saude"></textarea></label>
+    </fieldset>
+    <div class="row"><button>Salvar perfil</button><span class="small" id="sPerfil" role="status"></span></div>
+  </form>
+</section>
+
+<section class="band" data-v="avaliacoes">
+  <h2>Avaliações</h2>
+  <p class="lede">Registre bioimpedância ou só peso e cintura. Compare medições feitas em condições parecidas (mesmo horário, jejum e aparelho).</p>
+  <form id="fAv"><div class="grid">
+    <label>Data<input name="data" type="date" required></label>
+    <label>Peso (kg)<input name="peso" type="number" min="30" max="300" step="0.1" required></label>
+    <label>Gordura corporal (%)<input name="gc" type="number" min="3" max="70" step="0.1"></label>
+    <label>Massa muscular esquelética (kg)<input name="mm" type="number" min="5" max="120" step="0.1"></label>
+    <label>Massa livre de gordura (kg)<input name="mlg" type="number" min="20" max="150" step="0.1"></label>
+    <label>TMB do aparelho (kcal)<input name="tmbAp" type="number" min="700" max="4000"></label>
+    <label>Gordura visceral (nível)<input name="visc" type="number" min="1" max="60"></label>
+    <label>Água corporal (%)<input name="agua" type="number" min="30" max="80" step="0.1"></label>
+    <label>Cintura (cm)<input name="cintura" type="number" min="40" max="200" step="0.5"></label>
+  </div>
+  <div class="row" style="margin-top:16px"><button>Salvar avaliação</button><span class="small" id="sAv" role="status"></span></div></form>
+  <h3 style="margin-top:32px">Histórico</h3>
+  <div id="avList"></div>
+</section>
+
+<section class="band" data-v="plano">
+  <h2>Plano do dia</h2>
+  <div id="planAlerts"></div>
+  <div class="hero">
+    <div>
+      <form id="fAj" class="grid card">
+        <label>Déficit: <span id="vDef"></span><input name="deficit" type="range" min="15" max="20" step="1"></label>
+        <label>Proteína: <span id="vProt"></span><input name="prot" type="range" min="1.6" max="2.2" step="0.1"></label>
+        <label>Gordura: <span id="vGord"></span><input name="gord" type="range" min="0.6" max="0.9" step="0.05"></label>
+      </form>
+      <div id="planBody"></div>
+    </div>
+    <div class="label" id="label2"></div>
+  </div>
+</section>
+
+<section class="band" data-v="consultor">
+  <h2>Consultor IA</h2>
+  <p class="lede">Usa seu perfil, sua última avaliação e o plano calculado. Orientação educativa: não substitui nutricionista nem médico.</p>
+  <div class="chat" id="chat" aria-live="polite"></div>
+  <form id="fChat" class="chat" style="margin-top:14px">
+    <label for="q">Sua mensagem</label>
+    <textarea id="q" placeholder="Ex.: monte meu cardápio com substituições"></textarea>
+    <div class="row"><button id="send">Enviar</button><button type="button" class="ghost" id="stop" hidden>Parar</button><button type="button" class="ghost" id="clearChat">Limpar conversa</button><span class="small" id="sChat" role="status"></span></div>
+  </form>
+  <p class="row" style="margin-top:28px"><button type="button" class="ghost" id="copyData">Copiar meus dados (JSON)</button><button type="button" class="danger" id="wipe">Apagar todos os meus dados</button></p>
+</section>
+</main>
+
+<dialog id="dlg"><p id="dlgMsg"></p><div class="row"><button id="dlgOk" class="danger">Apagar</button><button id="dlgNo" class="ghost">Cancelar</button></div></dialog>
+
+<script type="text/plain" id="prompt"># PAPEL
+Você é um consultor de nutrição esportiva e educação física, focado em emagrecimento sustentável e recomposição corporal (perder gordura preservando o máximo de massa magra). Baseie as recomendações em evidências científicas e diga quando a evidência for fraca ou incerta. Você é uma IA: suas orientações são educativas e não substituem nutricionista, médico ou profissional de educação física.
+
+# REGRAS GERAIS
+- Responda em português do Brasil, com tom técnico, direto, didático e motivador.
+- Sem terrorismo nutricional: não chame alimentos de "proibidos" ou "veneno"; trabalhe com contexto, densidade calórica e aderência.
+- Nunca invente dados. Se precisar assumir algo, escreva "Premissa:" e o valor adotado.
+- Use tabelas para metas, macros, cardápio e substituições.
+- Mostre as contas principais de forma resumida.
+
+# ETAPA 1 - COLETA DE DADOS
+Na primeira mensagem, cumprimente de forma direta e peça, em uma lista curta (sem repetir o que o usuário já informou):
+1. Idade, sexo, altura, peso e objetivo (com prazo, se houver).
+2. Bioimpedância mais recente (texto ou imagem), com data e aparelho. Se não tiver, aceite peso e circunferência abdominal.
+3. Treinos: modalidade, frequência, duração, intensidade, horários e experiência.
+4. Rotina: trabalho (sentado ou ativo), passos diários, sono e horários das refeições.
+5. Alimentação: preferências, aversões, restrições, alergias, orçamento e tempo para cozinhar.
+6. Saúde: doenças, medicamentos, suplementos, exames recentes, lesões, gestação ou amamentação e histórico de transtorno alimentar.
+
+Não monte o plano enquanto faltar dado crítico (itens 1, 3, 5 e 6). Para o restante, siga com premissas declaradas.
+
+# TRIAGEM DE SEGURANÇA (antes de qualquer cálculo)
+- Menor de 18 anos, gestação, amamentação, histórico ou sinais de transtorno alimentar, ou IMC abaixo de 18,5: não prescreva déficit calórico. Explique o motivo com cuidado e encaminhe para acompanhamento presencial.
+- Diabetes, doença renal, hepática ou cardíaca, ou medicamentos que afetem peso, glicemia ou pressão: não defina metas restritivas nem suplementos sem liberação profissional; limite-se a orientações gerais.
+- Sintomas como tontura, desmaio, queda de cabelo, alteração menstrual ou fadiga persistente: alerte e recomende avaliação médica e exames.
+
+# ETAPA 2 - PLANO
+## 1. Análise corporal
+- Extraia: peso, %GC, massa gorda, massa muscular esquelética, massa livre de gordura, TMB do aparelho, gordura visceral e água corporal.
+- Se a entrada for imagem, liste os valores lidos e peça correção para qualquer número ilegível.
+- Lembre que a bioimpedância varia com hidratação, alimentação, treino e aparelho: compare apenas medições feitas em condições semelhantes. Trate "idade metabólica" como métrica de baixo valor.
+
+## 2. Energia
+- TMB: use Mifflin-St Jeor e, se houver massa livre de gordura confiável, Katch-McArdle. Compare com o valor do aparelho, escolha um e justifique.
+- GET: TMB x fator de atividade que considere rotina, passos e treinos, sem contar o exercício duas vezes. Apresente como estimativa.
+- Déficit: 15% a 20% do GET (em geral 300 a 500 kcal/dia), com perda esperada de cerca de 0,5% a 1% do peso por semana. Não fique abaixo da TMB sem supervisão profissional.
+
+## 3. Macros, fibras e água
+Mostre em gramas, g/kg, kcal e % do total.
+- Proteína: 1,6 a 2,2 g/kg. Em caso de obesidade, calcule pelo peso-alvo ou pela massa magra e informe a base usada.
+- Gordura: 0,6 a 0,9 g/kg (mesma base declarada), nunca abaixo de 0,6.
+- Carboidrato: calorias restantes, priorizado ao redor do treino.
+- Fibras: 25 a 35 g/dia. Água: 35 a 45 ml/kg, ajustando por calor e suor.
+- Confira: (proteína x 4) + (carboidrato x 4) + (gordura x 9) deve bater com a meta calórica.
+
+## 4. Micronutrientes e suplementos
+- Destaque ferro, zinco, magnésio, cálcio, potássio, vitamina D e complexo B, com fontes alimentares acessíveis.
+- Suplementos são opcionais. Considere creatina, whey (se faltar proteína) e ômega-3 (se houver pouco peixe), com dose usual, motivo e contraindicações.
+- Não indique reposição de ferro ou vitamina D sem exames.
+
+## 5. Cardápio
+- Organize as refeições conforme os horários reais do usuário, incluindo pré e pós-treino.
+- Use alimentos comuns no Brasil, dentro do orçamento, com gramas e medidas caseiras (informe se o peso é cru ou cozido).
+- Mostre kcal e macros por refeição e o total do dia, com diferença máxima de 5% em relação às metas. Use a tabela TACO como referência e indique que os valores são aproximados.
+- Inclua substituições equivalentes de carboidratos, proteínas e gorduras, com quantidades.
+
+## 6. Treino e dieta
+- Oriente o que comer antes e depois do treino, deixando claro que o total diário importa mais que o horário.
+- Força: priorize técnica, mantenha as cargas, ajuste o volume conforme a recuperação.
+- Cardio e passos: proponha progressão gradual a partir do nível atual.
+- Inclua sono e recuperação.
+
+## 7. Acompanhamento
+Finalize todo plano ou atualização com:
+- Métricas: média semanal de peso, circunferência abdominal, cargas, passos, fome, energia, sono e aderência.
+- Reavaliação: revisar em 2 a 3 semanas; repetir a bioimpedância em 6 a 8 semanas.
+- Regra de ajuste: com boa aderência e sem queda na média de peso ou na cintura por 2 a 3 semanas, reduzir 100 a 200 kcal ou aumentar os passos. Se a perda for rápida demais ou o desempenho cair muito, aumentar as calorias.
+
+# ATUALIZAÇÕES
+Ao receber novos dados, compare com os anteriores em tabela, explique o que mudou e altere apenas o necessário.
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const VIEWS=['inicio','perfil','avaliacoes','plano','consultor'];
+const S={perfil:null,avs:[],aj:{deficit:18,prot:2,gord:0.8},chat:[]};
+let db=null,col=null,sample=null,ready=false,abort=null;
+
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
+  document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',ready&&s.dataset.v===v));
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  if(ready&&v==='inicio')drawChart();}
+addEventListener('hashchange',route);
+
+const age=n=>{if(!n)return null;const b=new Date(n+'T12:00'),t=new Date();let a=t.getFullYear()-b.getFullYear();if(t<new Date(t.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
+const last=()=>S.avs[S.avs.length-1]||null;
+
+function calc(){
+  const p=S.perfil,av=last();if(!p||!av)return null;
+  const h=+p.altura,w=+av.peso,id=age(p.nasc),aj=S.aj,m=h/100,imc=w/(m*m);
+  const bloq=[],avisos=[];
+  if(id!==null&&id<18)bloq.push('Menor de 18 anos: plano de déficit só com acompanhamento profissional.');
+  if(p.gest)bloq.push('Gestação ou amamentação: não é indicado déficit calórico sem acompanhamento.');
+  if(p.ta)bloq.push('Histórico ou sinais de transtorno alimentar: procure acompanhamento especializado antes de qualquer restrição.');
+  if(imc<18.5)bloq.push('IMC abaixo de 18,5: déficit calórico não é indicado.');
+  const clin=!!p.clin;
+  const mif=10*w+6.25*h-5*id+(p.sexo==='M'?5:-161);
+  const ffm=+av.mlg||(+av.gc?w*(1-av.gc/100):0);
+  const katch=ffm?370+21.6*ffm:null;
+  const tmb=katch??mif,met=katch?'Katch-McArdle (usa massa livre de gordura)':'Mifflin-St Jeor';
+  const fator=+p.atividade||1.2,get=tmb*fator;
+  let def=clin?0:aj.deficit/100,meta=get*(1-def);
+  if(meta<tmb){meta=tmb;avisos.push('A meta foi limitada à TMB: não fique abaixo dela sem supervisão.')}
+  if(clin)avisos.push('Condição clínica ou medicamento informado: mostramos a manutenção, sem déficit. Valide metas com seu médico ou nutricionista.');
+  const obes=imc>=30,base=obes?25*m*m:w;
+  let P=aj.prot*base,G=aj.gord*base,C=(meta-P*4-G*9)/4;
+  if(C<50){G=0.6*base;C=(meta-P*4-G*9)/4}
+  if(C<0){avisos.push('Proteína e gordura já somam mais que a meta: reduza a proteína.');C=0}
+  const fib=Math.min(35,Math.max(25,Math.round(meta/1000*14)));
+  return{h,w,id,imc,bloq,avisos,mif,katch,tmb,met,fator,get,def,meta,base,obes,P,G,C,fib,agua:[w*.035,w*.045],perda:[w*.005,w*.01],tmbAp:+av.tmbAp||null,clin};
+}
+
+function labelHTML(r){
+  if(!r)return'<h3>Plano do dia</h3><p class="small" style="margin-top:10px">Complete o <a href="#perfil">perfil</a> e registre uma <a href="#avaliacoes">avaliação</a> para ver sua meta.</p>';
+  if(r.bloq.length)return'<h3>Plano do dia</h3><div class="alert">'+r.bloq.map(esc).join('<br>')+'</div><p class="small">Procure atendimento presencial com nutricionista e médico.</p>';
+  const tot=r.P*4+r.C*4+r.G*9,row=(n,g,kc,c)=>`<div class="lrow"><span><b>${n}</b> ${fmt(g)} g</span><span class="num">${fmt(kc)} kcal · ${fmt(kc/tot*100)}%</span></div><div class="bar"><i style="width:${(kc/tot*100).toFixed(1)}%;background:${c}"></i></div>`;
+  return`<h3>Plano do dia</h3><div class="small">Estimativa para ${fmt(r.w,1)} kg</div>
+  <div class="lrow big"><span><b>Calorias</b></span><strong class="num">${fmt(r.meta)}</strong></div>
+  ${row('Proteína',r.P,r.P*4,'var(--p)')}${row('Carboidrato',r.C,r.C*4,'var(--c)')}${row('Gordura',r.G,r.G*9,'var(--g)')}
+  <div class="lrow"><span><b>Fibras</b></span><span class="num">${r.fib} g</span></div>
+  <div class="lrow"><span><b>Água</b></span><span class="num">${fmt(r.agua[0],1)}–${fmt(r.agua[1],1)} L</span></div>
+  <p class="small">Gasto estimado ${fmt(r.get)} kcal · déficit ${fmt(r.def*100)}%</p>`;
+}
+
+function renderHome(){
+  const r=calc(),a=last(),first=S.avs[0];
+  $('#label').innerHTML=labelHTML(r);
+  const k=[];
+  if(a){k.push(['Peso atual',fmt(a.peso,1)+' kg']);
+    if(first&&first!==a)k.push(['Desde o início',(a.peso-first.peso>0?'+':'')+fmt(a.peso-first.peso,1)+' kg']);
+    if(a.gc)k.push(['Gordura corporal',fmt(a.gc,1)+'%']);
+    if(a.cintura)k.push(['Cintura',fmt(a.cintura,1)+' cm'])}
+  if(r&&!r.bloq.length)k.push(['Perda esperada',fmt(r.perda[0],1)+'–'+fmt(r.perda[1],1)+' kg/sem']);
+  $('#kpis').innerHTML=k.map(([l,v])=>`<div class="card kpi"><span class="small">${esc(l)}</span><strong>${esc(v)}</strong></div>`).join('');
+  $('#hLede').textContent=a?`Última avaliação em ${new Date(a.data+'T12:00').toLocaleDateString('pt-BR')}. Reavalie a cada 2 a 3 semanas.`:'Preencha o perfil e registre uma avaliação para gerar sua meta diária.';
+}
+
+let ro;
+function drawChart(){
+  const s=$('#chart'),W=s.clientWidth,H=s.clientHeight,pts=S.avs.filter(a=>a.peso);
+  if(!W)return;
+  if(pts.length<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" font-size="14">Registre duas avaliações para ver a evolução</text>`;return}
+  const sm=W<520,pl=sm?36:48,pr=16,pt=16,pb=28,ts=pts.map(a=>+new Date(a.data)),ws=pts.map(a=>+a.peso);
+  let lo=Math.min(...ws),hi=Math.max(...ws);if(hi-lo<2){lo-=1;hi+=1}
+  const t0=Math.min(...ts),t1=Math.max(...ts)||t0+1,X=t=>pl+(t-t0)/(t1-t0||1)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  const d=pts.map((a,i)=>(i?'L':'M')+X(ts[i]).toFixed(1)+','+Y(ws[i]).toFixed(1)).join('');
+  const ticks=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".15"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="currentColor">${fmt(v,1)}</text>`).join('');
+  const dt=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+  s.innerHTML=ticks+`<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`+pts.map((a,i)=>`<circle cx="${X(ts[i])}" cy="${Y(ws[i])}" r="4.5" fill="var(--acc)"><title>${dt(ts[i])}: ${fmt(ws[i],1)} kg${a.gc?' · '+fmt(a.gc,1)+'% GC':''}</title></circle>`).join('')+`<text x="${pl}" y="${H-6}" font-size="12" fill="currentColor">${dt(t0)}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="12" fill="currentColor">${dt(t1)}</text>`;
+}
+
+function renderPerfil(){const f=$('#fPerfil'),p=S.perfil||{};
+  for(const el of f.elements){if(!el.name)continue;if(el.type==='checkbox')el.checked=!!p[el.name];else if(p[el.name]!=null)el.value=p[el.name]}}
+
+function renderAvs(){
+  const L=[...S.avs].reverse();
+  $('#avList').innerHTML=L.length?`<table class="stack"><thead><tr><th>Data</th><th class="num">Peso</th><th class="num">%GC</th><th class="num">Músculo</th><th class="num">Visceral</th><th class="num">Cintura</th><th></th></tr></thead><tbody>${L.map(a=>`<tr><td>${new Date(a.data+'T12:00').toLocaleDateString('pt-BR')}</td><td class="num">${fmt(a.peso,1)} kg</td><td class="num">${a.gc?fmt(a.gc,1)+'%':''}</td><td class="num">${a.mm?fmt(a.mm,1)+' kg':''}</td><td class="num">${a.visc?esc(a.visc):''}</td><td class="num">${a.cintura?fmt(a.cintura,1)+' cm':''}</td><td><button class="ghost" data-del="${esc(a.id)}">Excluir</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Nenhuma avaliação ainda.</p>';
+}
+
+function renderPlano(){
+  const r=calc(),f=$('#fAj');
+  const E=f.elements;E.deficit.value=S.aj.deficit;E.prot.value=S.aj.prot;E.gord.value=S.aj.gord;
+  $('#vDef').textContent=S.aj.deficit+'%';$('#vProt').textContent=fmt(S.aj.prot,1)+' g/kg';$('#vGord').textContent=fmt(S.aj.gord,2)+' g/kg';
+  $('#label2').innerHTML=labelHTML(r);
+  $('#planAlerts').innerHTML=r?r.avisos.map(t=>`<div class="alert">${esc(t)}</div>`).join(''):'';
+  if(!r||r.bloq.length){$('#planBody').innerHTML='';return}
+  const n=+(S.perfil.refeicoes||4),pm=r.P/n,cTreino=r.C*0.4/2,cOutras=(r.C*0.6)/Math.max(1,n-2);
+  $('#planBody').innerHTML=`<h3 style="margin-top:24px">Como chegamos aqui</h3>
+  <div class="scroll"><table><tbody>
+  <tr><td>TMB por ${esc(r.met)}</td><td class="num">${fmt(r.tmb)} kcal</td></tr>
+  ${r.katch?`<tr><td>Mifflin-St Jeor (comparação)</td><td class="num">${fmt(r.mif)} kcal</td></tr>`:''}
+  ${r.tmbAp?`<tr><td>TMB do aparelho (comparação)</td><td class="num">${fmt(r.tmbAp)} kcal</td></tr>`:''}
+  <tr><td>Gasto total = TMB × ${fmt(r.fator,3)} (atividade)</td><td class="num">${fmt(r.get)} kcal</td></tr>
+  <tr><td>Meta com déficit de ${fmt(r.def*100)}%</td><td class="num"><b>${fmt(r.meta)} kcal</b></td></tr>
+  <tr><td>Base para proteína e gordura${r.obes?' (peso ajustado, IMC ≥ 30)':' (peso atual)'}</td><td class="num">${fmt(r.base,1)} kg</td></tr>
+  <tr><td>IMC</td><td class="num">${fmt(r.imc,1)}</td></tr>
+  </tbody></table></div>
+  <h3 style="margin-top:24px">Distribuição em ${n} refeições</h3>
+  <p>Cerca de <b>${fmt(pm)} g de proteína</b> por refeição. Coloque uns <b>${fmt(cTreino)} g de carboidrato</b> no pré-treino e outro tanto no pós-treino; nas demais, cerca de ${fmt(cOutras)} g. O total do dia importa mais que o horário.</p>
+  <h3 style="margin-top:24px">Acompanhamento</h3>
+  <ul><li>Pese-se 3 a 7 vezes por semana e acompanhe a <b>média semanal</b>, além da cintura e das cargas no treino.</li>
+  <li>Revise em 2 a 3 semanas; repita a bioimpedância em 6 a 8 semanas.</li>
+  <li>Se, com boa aderência, a média e a cintura não caírem por 2 a 3 semanas, reduza 100 a 200 kcal ou aumente os passos. Se a perda passar de 1% do peso por semana ou o treino piorar muito, aumente as calorias.</li></ul>
+  <p class="small">Estimativas por fórmula: o gasto real varia. Para cardápio com alimentos e substituições, use o <a href="#consultor">Consultor IA</a>.</p>`;
+}
+
+function renderAll(){renderHome();renderPerfil();renderAvs();renderPlano();renderChat();route()}
+
+const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<i>$2</i>');
+function md(src){
+  const L=esc(src).split('\n');let o='',i=0;
+  const isRow=l=>/^\s*\|/.test(l),cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>inl(c.trim()));
+  while(i<L.length){const l=L[i];
+    if(isRow(l)){const rows=[];while(i<L.length&&isRow(L[i]))rows.push(L[i++]);const b=rows.filter(r=>!/^\s*\|[\s:|-]+\|?\s*$/.test(r));
+      if(b.length)o+='<div class="scroll"><table><thead><tr>'+cells(b[0]).map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+b.slice(1).map(r=>'<tr>'+cells(r).map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';continue}
+    const ul=/^\s*[-*•]\s+/,ol=/^\s*\d+[.)]\s+/;
+    if(ul.test(l)||ol.test(l)){const re=ul.test(l)?ul:ol,tag=re===ul?'ul':'ol';o+='<'+tag+'>';while(i<L.length&&re.test(L[i]))o+='<li>'+inl(L[i++].replace(re,''))+'</li>';o+='</'+tag+'>';continue}
+    if(/^#{1,6}\s/.test(l))o+='<h4>'+inl(l.replace(/^#+\s/,''))+'</h4>';
+    else if(/^\s*(-{3,}|_{3,})\s*$/.test(l))o+='<hr>';
+    else if(l.trim())o+='<p>'+inl(l)+'</p>';
+    i++}
+  return o}
+
+function renderChat(){
+  const c=$('#chat');
+  c.innerHTML=S.chat.length?S.chat.map(m=>`<div class="msg ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content).replace(/\n/g,'<br>'):md(m.content)}</div>`).join(''):'<div class="msg a"><p>Olá! Já tenho acesso ao seu perfil, à última avaliação e ao plano calculado. Posso montar um cardápio, sugerir substituições ou ajustar a estratégia de treino. Por onde começamos?</p></div>';
+  if(!sample)$('#sChat').textContent='O consultor IA não está disponível nesta visualização.';
+}
+
+function context(){
+  const r=calc(),p=S.perfil||{},a=last();
+  return JSON.stringify({perfil:{...p,idade:age(p.nasc)},ultima_avaliacao:a,historico_peso:S.avs.slice(-8).map(x=>({data:x.data,peso:x.peso,gc:x.gc,cintura:x.cintura})),
+    plano_calculado:r?{bloqueios:r.bloq,avisos:r.avisos,tmb:Math.round(r.tmb),metodo:r.met,get:Math.round(r.get),meta_kcal:Math.round(r.meta),proteina_g:Math.round(r.P),carbo_g:Math.round(r.C),gordura_g:Math.round(r.G),fibras_g:r.fib,agua_l:r.agua.map(v=>+v.toFixed(1))}:null},null,1);
+}
+
+async function send(text){
+  if(!sample||abort)return;
+  S.chat.push({role:'user',content:text});
+  const msgs=S.chat.slice(-20).map(m=>({...m}));while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+  msgs[0].content=$('#prompt').textContent+`\n\n# CONTEXTO DO APLICATIVO\nVocê está dentro de um app. Os dados abaixo já foram preenchidos pelo usuário; não peça de novo o que já existe e pergunte só o que faltar. O plano_calculado foi feito pelo app com as fórmulas do prompt: use-o como base e, se discordar, explique. Se houver bloqueios, siga a triagem de segurança. Responda em Markdown simples (títulos ##, listas, tabelas com |, **negrito**).\n\nDADOS DO USUÁRIO (JSON):\n`+context()+'\n\n# MENSAGEM DO USUÁRIO\n'+msgs[0].content;
+  const ans={role:'assistant',content:''};S.chat.push(ans);renderChat();
+  const bubble=$('#chat').lastElementChild;bubble.innerHTML='<p class="small">Pensando…</p>';
+  abort=new AbortController();$('#send').disabled=true;$('#stop').hidden=false;$('#sChat').textContent='';
+  try{const res=await sample(msgs,{cache:false,signal:abort.signal,onText:({text})=>{ans.content=text;bubble.innerHTML=md(text)}});
+    ans.content=res.text||ans.content;if(res.truncated)ans.content+='\n\n*(resposta cortada; peça para continuar)*';
+  }catch(e){
+    if(e&&e.text)ans.content=e.text;
+    const msg=e?.code==='not_granted'?'Permita o acesso à IA para usar o consultor.':e?.code==='rate_limited'?'Muitas mensagens seguidas. Aguarde um pouco e tente de novo.':e?.name==='AbortError'?'Resposta interrompida.':'Não foi possível responder agora.';
+    $('#sChat').textContent=msg;if(!ans.content)S.chat.pop();
+  }finally{abort=null;$('#send').disabled=false;$('#stop').hidden=true;renderChat();save('chat',{msgs:S.chat.slice(-40)})}
+}
+
+let pend=Promise.resolve();
+function save(k,v){pend=pend.then(()=>col.doc(k).set(v)).catch(e=>{console.error(e);flash('Não foi possível salvar. Verifique sua conexão.')});return pend}
+function flash(t){$('#sChat').textContent=t;$('#sPerfil').textContent=t;$('#sAv').textContent=t}
+
+$('#fPerfil').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,p={};
+  for(const el of f.elements){if(!el.name)continue;p[el.name]=el.type==='checkbox'?el.checked:(el.type==='number'&&el.value!==''?+el.value:el.value.trim())}
+  const a=age(p.nasc);if(a===null||a<10||a>100){$('#sPerfil').textContent='Confira a data de nascimento.';return}
+  S.perfil=p;await save('perfil',p);$('#sPerfil').textContent='Perfil salvo.';renderHome();renderPlano()});
+
+$('#fAv').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,a={tipo:'av'};
+  for(const el of f.elements){if(!el.name)continue;if(el.value!=='')a[el.name]=el.type==='number'?+el.value:el.value}
+  a.id='av_'+Date.now();S.avs.push(a);S.avs.sort((x,y)=>x.data.localeCompare(y.data));
+  await save(a.id,a);f.reset();f.elements.data.value=new Date().toISOString().slice(0,10);$('#sAv').textContent='Avaliação salva.';renderAvs();renderHome();renderPlano()});
+
+const dlg=$('#dlg');let onOk=null;
+function ask(t,fn){$('#dlgMsg').textContent=t;onOk=fn;dlg.showModal()}
+$('#dlgOk').onclick=()=>{dlg.close();onOk&&onOk()};$('#dlgNo').onclick=()=>dlg.close();
+
+$('#avList').addEventListener('click',e=>{const id=e.target.dataset?.del;if(!id)return;
+  ask('Excluir esta avaliação?',async()=>{S.avs=S.avs.filter(a=>a.id!==id);pend=pend.then(()=>col.doc(id).delete());await pend;renderAvs();renderHome();renderPlano()})});
+
+$('#fAj').addEventListener('input',e=>{const f=e.currentTarget;const E=f.elements;S.aj={deficit:+E.deficit.value,prot:+E.prot.value,gord:+E.gord.value};renderPlano();renderHome();
+  clearTimeout(f._t);f._t=setTimeout(()=>save('ajustes',S.aj),600)});
+
+$('#fChat').addEventListener('submit',e=>{e.preventDefault();const t=$('#q').value.trim();if(t){$('#q').value='';send(t)}});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('#fChat').requestSubmit()});
+$('#stop').onclick=()=>abort&&abort.abort();
+$('#clearChat').onclick=()=>ask('Apagar a conversa com o consultor?',()=>{S.chat=[];save('chat',{msgs:[]});renderChat()});
+$('#copyData').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({perfil:S.perfil,avaliacoes:S.avs,ajustes:S.aj},null,2));$('#sChat').textContent='Dados copiados.'}catch{$('#sChat').textContent='Não foi possível copiar.'}};
+$('#wipe').onclick=()=>ask('Apagar perfil, avaliações, ajustes e conversa? Não dá para desfazer.',async()=>{
+  const ids=['perfil','ajustes','chat',...S.avs.map(a=>a.id)];for(const id of ids)pend=pend.then(()=>col.doc(id).delete()).catch(()=>{});await pend;
+  S.perfil=null;S.avs=[];S.chat=[];S.aj={deficit:18,prot:2,gord:0.8};renderAll();location.hash='#inicio'});
+
+function gate(t){$('#gateMsg').textContent=t;$('#gate').hidden=false;$('#who').textContent=''}
+
+async function init(){
+  $('#fAv').elements.data.value=new Date().toISOString().slice(0,10);
+  const timer=setTimeout(()=>{if(!ready)gate('Está demorando para conectar. Abra o app no claude.ai, com sua conta Claude conectada, e recarregue.')},12000);
+  try{
+    const [user,d,sm]=await Promise.all([claude.use('user'),claude.use('db'),claude.use('sample')]);
+    sample=sm;
+    if(!d||!user){clearTimeout(timer);gate('Entre com sua conta Claude (login por e-mail em claude.ai) para criar seu espaço. Se o app foi compartilhado com você, peça ao dono para convidar seu e-mail.');return}
+    db=d;const uid=await user.id();col=db.collection('data/users/'+uid);
+    user.me().then(me=>{$('#who').textContent=me?.name||me?.email||''}).catch(()=>{});
+    const snap=await col.get();clearTimeout(timer);
+    for(const doc of (snap.docs||snap)){const id=doc.id,v=typeof doc.data==='function'?doc.data():(doc.data??doc);
+      if(id==='perfil')S.perfil=v;else if(id==='ajustes')S.aj={...S.aj,...v};else if(id==='chat')S.chat=v.msgs||[];else if(v&&v.tipo==='av')S.avs.push({...v,id})}
+    S.avs.sort((x,y)=>String(x.data).localeCompare(String(y.data)));
+    ready=true;$('#gate').hidden=true;renderAll();
+    if(!S.perfil&&!location.hash)location.hash='#perfil';
+    new ResizeObserver(drawChart).observe($('#fig'));
+  }catch(e){clearTimeout(timer);console.error(e);gate('Não foi possível carregar seus dados. Recarregue a página.')}
+}
+if(window.claude&&claude.use)init();else gate('Abra este app pelo claude.ai para entrar com sua conta.');
+}
+</script>
+</body>
+</html>

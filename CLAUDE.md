@@ -4,29 +4,36 @@
 
 ## Visão geral
 - Consultor de IA de nutrição esportiva e educação física, focado em emagrecimento e recomposição corporal.
-- Estado atual: apenas o prompt do consultor. **Não há aplicação, stack, build nem testes.**
+- App web hospedado como artifact do Claude: https://claude.ai/artifact/ABZBPuqGZ3U8PkUdGpjcHb (slug `4a5b844c-738b-4fff-acd8-d56082083c0e`).
+- Stack: HTML/CSS/JS puro em um arquivo, sem build. Backend, banco e IA são capacidades do artifact (`db`, `user`, `sample`).
+- Não usa Vercel nem Supabase (decisão do usuário em 2026-12-01).
 - Idioma do conteúdo: português do Brasil.
 - Repositório **público**.
 
 ## Mapa
 | Caminho | Conteúdo | Quando abrir |
 |---|---|---|
-| `prompts/consultor-nutricao-treino.md` | Prompt do consultor (o produto) | Mudar comportamento ou regras do consultor |
+| `app/index.html` | App completo: telas, cálculo, banco, chat (contém cópia do prompt em `<script id="prompt">`) | Qualquer mudança no app |
+| `prompts/consultor-nutricao-treino.md` | Prompt do consultor (fonte) | Mudar comportamento do consultor; depois copie para `app/index.html` |
 | `.claude/skills/` | Skills de terceiros (origem em `.claude/skills/README.md`) | Só pela skill relevante |
 | `.claude/hooks/check_docs.py` | Cobra atualização deste arquivo | Mudar o que conta como impactante |
 | `.claude/settings.json` | Registra o hook `Stop` | Mudar hooks |
 | `README.md` | Apresentação para pessoas | Mudar a apresentação |
 
 ## Arquitetura
-Fluxo do prompt: coleta de dados → triagem de segurança → plano (análise corporal, energia, macros, micronutrientes, cardápio, treino, acompanhamento) → atualizações.
-Não há código de execução: o prompt é colado em um assistente de IA.
+- Login: conta Claude (e-mail em claude.ai) via capacidade `user`. Não há cadastro próprio; acesso = dono + pessoas com quem ele compartilha o artifact.
+- Banco (`db`): coleção privada `data/users/<user.id()>/`, ilegível até para o dono. Docs: `perfil`, `ajustes` {deficit, prot, gord}, `chat` {msgs[]}, `av_<timestamp>` {tipo:"av", data, peso, gc, mm, mlg, tmbAp, visc, agua, cintura}.
+- Cálculo (`calc()` no navegador): triagem → TMB (Katch-McArdle se houver massa livre/%GC, senão Mifflin) → GET = TMB × fator → déficit (zero se condição clínica; nunca abaixo da TMB) → proteína/gordura por kg (peso ajustado a IMC 25 se IMC ≥ 30) → carboidrato pelo restante.
+- IA (`sample`): envia o prompt + JSON do perfil, histórico e plano calculado + últimas 20 mensagens. Resposta em Markdown, renderizada por `md()` após escapar o HTML.
+- Vistas por hash: `#inicio`, `#perfil`, `#avaliacoes`, `#plano`, `#consultor`.
 
 ## Regras que não podem regredir
 - Triagem de segurança vem antes de qualquer cálculo.
 - A IA declara que não substitui profissional de saúde.
 - Nunca inventar dados; premissas são declaradas.
 - Macros fecham com a meta calórica; cardápio com diferença máxima de 5%.
-- Faixas numéricas ficam só no prompt. Não as duplique aqui.
+- Faixas numéricas ficam no prompt e em `calc()`; mantenha os dois coerentes e não as duplique aqui.
+- Todo valor vindo do banco ou da IA é escapado antes de virar HTML.
 - Nunca versionar dados pessoais ou de saúde (exames, bioimpedância, planos de pessoas reais).
 
 ## Skills
@@ -69,9 +76,13 @@ Como escrever:
 O hook `Stop` verifica mudanças não commitadas ou não enviadas em caminhos impactantes. Se este arquivo não mudou, ele avisa uma vez; atualize-o ou explique por que não é necessário.
 
 ## Comandos
+- Publicar: `publish_files` com slug acima, `as: index.html`, `path: app/index.html` (passe `base_version` atual). Capacidades declaradas: `{db:{}, user:{scopes:["profile"]}, sample:{}}`.
+- Checar JS: extraia o último `<script>` e rode `node --check`.
 - Testar o verificador: `python3 .claude/hooks/check_docs.py < /dev/null`
 - Busca de UI/UX: `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<termos>" --domain ux`
 
 ## Decisões
 - 2026-12-01: `CLAUDE.md` é a fonte única de contexto, para reduzir leitura de arquivos.
+- 2026-12-01: hospedagem, banco e IA no próprio Claude (artifact) em vez de Vercel + Supabase; login pela conta Claude.
+- 2026-12-01: dados de saúde só em `data/users/<id>/` (privado por usuário).
 - 2026-12-01: skills copiadas para o repositório, em versão fixa, para funcionar em qualquer sessão.
