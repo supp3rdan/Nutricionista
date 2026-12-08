@@ -19,6 +19,7 @@
 | `.claude/hooks/check_docs.py` | Cobra atualização deste arquivo | Mudar o que conta como impactante |
 | `.claude/settings.json` | Registra o hook `Stop` | Mudar hooks |
 | `README.md` | Apresentação para pessoas | Mudar a apresentação |
+| `LICENSE` | Licença MIT | Mudar a licença |
 
 ## Arquitetura
 - Login: conta Claude (e-mail em claude.ai) via capacidade `user`. Não há cadastro próprio; acesso = dono + pessoas com quem ele compartilha o artifact.
